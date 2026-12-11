@@ -1,0 +1,188 @@
+{
+  "applications": [
+    {
+      "app_id": "app-check-clearing",
+      "name": "Check Clearing Portal",
+      "repo_url": "https://github.com/enterprise/check-clearing-portal",
+      "default_branch": "main",
+      "business_owner": "Priya Nair (VP Clearing Ops)",
+      "technical_owner": "Karthik Reddy (Principal .NET Architect)",
+      "support_team": "Core Banking Platform",
+      "jira_project": "CCP",
+      "teams_channel": "#core-banking-appsec",
+      "criticality": "Tier-1 Critical",
+      "internet_facing": true,
+      "description": "High-volume check clearing and image-exchange portal hosted on Windows Server IIS."
+    },
+    {
+      "app_id": "app-payment-gateway",
+      "name": "Payment Gateway API",
+      "repo_url": "https://github.com/enterprise/payment-gateway-api",
+      "default_branch": "main",
+      "business_owner": "Ananya Sharma (Director Payments)",
+      "technical_owner": "Rohan Verma (Staff Backend Engineer)",
+      "support_team": "Payments Core Engineering",
+      "jira_project": "PGW",
+      "teams_channel": "#payments-secops",
+      "criticality": "Tier-1 Critical",
+      "internet_facing": true,
+      "description": "Real-time .NET 8 payment authorization microservice running on AWS ECS Fargate."
+    },
+    {
+      "app_id": "app-fraud-scoring",
+      "name": "Fraud Scoring Service",
+      "repo_url": "https://github.com/enterprise/fraud-scoring-service",
+      "default_branch": "main",
+      "business_owner": "Vikram Mehta (Head of Risk Analytics)",
+      "technical_owner": "Meera Iyer (Lead ML Platform Engineer)",
+      "support_team": "Risk & Fraud Engineering",
+      "jira_project": "FRD",
+      "teams_channel": "#fraud-engineering",
+      "criticality": "Tier-2 High",
+      "internet_facing": false,
+      "description": "Python scoring API and AWS Lambda enrichment worker evaluating check and card transactions."
+    }
+  ],
+  "infra_assets": [
+    {
+      "asset_id": "asset-ec2-ccp-prod-01",
+      "app_id": "app-check-clearing",
+      "environment": "prod",
+      "asset_type": "ec2",
+      "aws_account_id": "111122223333",
+      "aws_region": "us-east-1",
+      "ec2_instance_id": "i-0a91f44c8e12b7701",
+      "hostname": "prod-ccp-iis-01.corp.internal",
+      "iis_site": "CheckClearingPortal",
+      "iis_app_pool": "CheckClearingPool_v4",
+      "os_version": "Windows Server 2019 Datacenter",
+      "installed_runtimes": [".NET Framework 4.7.2", "IIS 10.0", "Node.js 18.20.0"],
+      "internet_exposed": true
+    },
+    {
+      "asset_id": "asset-ec2-ccp-prod-02",
+      "app_id": "app-check-clearing",
+      "environment": "prod",
+      "asset_type": "ec2",
+      "aws_account_id": "111122223333",
+      "aws_region": "us-east-1",
+      "ec2_instance_id": "i-0a91f44c8e12b7702",
+      "hostname": "prod-ccp-iis-02.corp.internal",
+      "iis_site": "CheckClearingPortal",
+      "iis_app_pool": "CheckClearingPool_v4",
+      "os_version": "Windows Server 2019 Datacenter",
+      "installed_runtimes": [".NET Framework 4.7.2", "IIS 10.0", "Node.js 18.20.0"],
+      "internet_exposed": true
+    },
+    {
+      "asset_id": "asset-ecs-pgw-prod-01",
+      "app_id": "app-payment-gateway",
+      "environment": "prod",
+      "asset_type": "ecs_service",
+      "aws_account_id": "111122223333",
+      "aws_region": "us-east-1",
+      "hostname": "ecs-pgw-prod.payments.internal",
+      "os_version": "Alpine Linux 3.19 (Fargate)",
+      "installed_runtimes": [".NET 8.0"],
+      "ecs_cluster": "prod-payments-cluster",
+      "ecs_service": "payment-gateway-api-svc",
+      "internet_exposed": true
+    },
+    {
+      "asset_id": "asset-lambda-fss-prod-01",
+      "app_id": "app-fraud-scoring",
+      "environment": "prod",
+      "asset_type": "lambda",
+      "aws_account_id": "444455556666",
+      "aws_region": "us-east-1",
+      "hostname": "lambda:fraud-scoring-enricher-prod",
+      "os_version": "Amazon Linux 2023 (Lambda)",
+      "installed_runtimes": ["Python 3.11"],
+      "lambda_function": "fraud-scoring-enricher-prod",
+      "internet_exposed": false
+    }
+  ],
+  "deployments": [
+    {
+      "deployment_id": "dep-ccp-prod-01",
+      "app_id": "app-check-clearing",
+      "environment": "prod",
+      "asset_id": "asset-ec2-ccp-prod-01",
+      "build_id": "build-ccp-412",
+      "deployed_version": "4.12.0",
+      "commit_sha": "a19f4c2",
+      "deployed_at": "2026-11-19T04:00:00+00:00",
+      "is_active": true
+    },
+    {
+      "deployment_id": "dep-ccp-prod-02",
+      "app_id": "app-check-clearing",
+      "environment": "prod",
+      "asset_id": "asset-ec2-ccp-prod-02",
+      "build_id": "build-ccp-412",
+      "deployed_version": "4.12.0",
+      "commit_sha": "a19f4c2",
+      "deployed_at": "2026-11-19T04:05:00+00:00",
+      "is_active": true
+    },
+    {
+      "deployment_id": "dep-pgw-prod-01",
+      "app_id": "app-payment-gateway",
+      "environment": "prod",
+      "asset_id": "asset-ecs-pgw-prod-01",
+      "build_id": "build-pgw-208",
+      "deployed_version": "2.8.1",
+      "commit_sha": "9c4d11e",
+      "deployed_at": "2026-12-05T12:15:00+00:00",
+      "is_active": true
+    },
+    {
+      "deployment_id": "dep-fss-prod-01",
+      "app_id": "app-fraud-scoring",
+      "environment": "prod",
+      "asset_id": "asset-lambda-fss-prod-01",
+      "build_id": "build-fss-119",
+      "deployed_version": "1.19.4",
+      "commit_sha": "5f8a22c",
+      "deployed_at": "2026-12-09T13:00:00+00:00",
+      "is_active": true
+    }
+  ],
+  "configurations": [
+    {
+      "config_id": "cfg-ccp-iis-prod",
+      "app_id": "app-check-clearing",
+      "environment": "prod",
+      "config_type": "iis",
+      "config_version": "2026.11.1",
+      "settings": {
+        "tls_min_version": "1.2",
+        "hsts_enabled": true,
+        "iis_modules": ["UrlRewrite", "DynamicCompression", "WindowsAuthentication"],
+        "custom_errors_mode": "RemoteOnly"
+      }
+    }
+  ],
+  "external_integrations": [
+    {
+      "integration_id": "int-ccp-mft",
+      "app_id": "app-check-clearing",
+      "environment": "prod",
+      "integration_type": "sftp_mft",
+      "name": "Federal Clearinghouse MFT",
+      "endpoint": "sftp://mft.clearinghouse.example:22",
+      "direction": "bidirectional",
+      "data_classification": "PCI-Restricted"
+    },
+    {
+      "integration_id": "int-pgw-sqs",
+      "app_id": "app-payment-gateway",
+      "environment": "prod",
+      "integration_type": "queue",
+      "name": "Settlement Events SQS",
+      "endpoint": "arn:aws:sqs:us-east-1:111122223333:prod-settlement-events",
+      "direction": "outbound",
+      "data_classification": "Confidential"
+    }
+  ]
+}

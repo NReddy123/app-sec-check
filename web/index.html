@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Application Security Intelligence Agent</title>
+  <meta name="description" content="Application-aware security intelligence platform connecting Git/CycloneDX SBOMs, AWS/IIS infrastructure, and Wiz/ArmorCode findings with an interactive dashboard and grounded NLP agent." />
+  <meta property="og:title" content="Application Security Intelligence Agent" />
+  <meta property="og:description" content="Application-aware security intelligence platform connecting Git/CycloneDX SBOMs, AWS/IIS infrastructure, and Wiz/ArmorCode findings with an interactive dashboard and grounded NLP agent." />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131b31;
+      --surface-2: #1a2442;
+      --border: #27355e;
+      --text: #e6ecf8;
+      --muted: #93a4c8;
+      --accent: #3b82f6;
+      --accent-2: #06b6d4;
+      --crit: #ef4444;
+      --high: #f97316;
+      --med: #eab308;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(90deg, #0f172a, #172554);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: 0.2px; }
+    header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .status-pill {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .status-pill.copilot { border-color: rgba(34,197,94,.5); color: #86efac; background: rgba(34,197,94,.12); }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    button.sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    main { max-width: 1360px; margin: 0 auto; padding: 22px 24px 48px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; }
+    .kpi .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+    .kpi .value.crit { color: var(--crit); }
+    .kpi .value.warn { color: var(--high); }
+    .kpi .value.ok { color: var(--ok); }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      background: transparent;
+      color: var(--muted);
+      border-radius: 8px 8px 0 0;
+      padding: 10px 16px;
+      border: 1px solid transparent;
+      border-bottom: none;
+    }
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .panel.active { display: block; }
+    .chat-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .chat-box { display: flex; gap: 10px; margin-bottom: 12px; }
+    .chat-box input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 14px;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .chat-log {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      min-height: 260px;
+      max-height: 520px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg { padding: 12px 14px; border-radius: 10px; font-size: 14px; white-space: pre-wrap; }
+    .msg.user { background: #1e3a8a; align-self: flex-end; max-width: 82%; }
+    .msg.assistant { background: var(--surface); border: 1px solid var(--border); align-self: flex-start; width: 100%; }
+    .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 6px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .tool-pill {
+      background: rgba(6,182,212,.15);
+      border: 1px solid rgba(6,182,212,.4);
+      color: #67e8f9;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-CRITICAL { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+    .b-HIGH { background: rgba(249,115,22,.2); color: #fdba74; border: 1px solid rgba(249,115,22,.4); }
+    .b-MEDIUM { background: rgba(234,179,8,.2); color: #fde047; border: 1px solid rgba(234,179,8,.4); }
+    .b-LOW, .b-INFO { background: rgba(59,130,246,.2); color: #93c5fd; border: 1px solid rgba(59,130,246,.4); }
+    .b-RESOLVED, .b-OK { background: rgba(34,197,94,.2); color: #86efac; border: 1px solid rgba(34,197,94,.4); }
+    .b-OPEN, .b-IN_PROGRESS { background: rgba(239,68,68,.15); color: #fca5a5; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 10px;
+      max-width: 440px;
+      display: none;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      font-size: 13px;
+    }
+    code { background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Application Security Intelligence Agent</h1>
+      <p>What are we using? &bull; Where are we using it? &bull; What is vulnerable? &bull; Copilot SDK Agentic NLP</p>
+    </div>
+    <div class="header-actions">
+      <span id="sdkStatusPill" class="status-pill">Checking Copilot SDK...</span>
+      <button class="secondary" onclick="seedDemo()">Reload Demo Data</button>
+      <a href="/docs" target="_blank" rel="noopener noreferrer"><button class="secondary">OpenAPI Docs</button></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('agent', this)">AI Security Agent (Copilot SDK)</button>
+      <button class="tab" onclick="switchTab('findings', this)">What Is Vulnerable (Findings)</button>
+      <button class="tab" onclick="switchTab('apps', this)">What We Use (Apps &amp; SBOM)</button>
+      <button class="tab" onclick="switchTab('infra', this)">Where It Runs (AWS / IIS &amp; Drift)</button>
+    </div>
+
+    <section id="panel-agent" class="panel active">
+      <div class="chat-toolbar">
+        <div style="font-size:13px;color:var(--muted);">
+          Session: <code id="sessionIdLabel">new</code> &bull; Registered Tools: <code id="toolCountLabel">8</code>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <label for="backendSelect" style="font-size:12px;color:var(--muted);">Backend:</label>
+          <select id="backendSelect">
+            <option value="auto">Auto (Copilot SDK &rarr; Offline Fallback)</option>
+            <option value="copilot">Copilot SDK</option>
+            <option value="deterministic">Deterministic Offline</option>
+          </select>
+          <button class="secondary sm" onclick="resetSession()">New Session</button>
+        </div>
+      </div>
+
+      <div class="chat-box">
+        <input id="questionInput" type="text" placeholder="Ask naturally: 'Are any prod apps running .NET Framework 4.7.2?', 'Impact of CVE-2024-30105 and draft Jira alert', 'Show drift'..." onkeydown="if(event.key==='Enter') askAgentStream()" />
+        <button onclick="askAgentStream()">Send</button>
+      </div>
+
+      <div class="chips">
+        <span class="chip" onclick="runPreset('Are any applications using .NET Framework 4.7.2?')">.NET Framework 4.7.2 usage?</span>
+        <span class="chip" onclick="runPreset('Which applications use Newtonsoft.Json?')">Newtonsoft.Json usage?</span>
+        <span class="chip" onclick="runPreset('Impact analysis for CVE-2024-30105')">Impact: CVE-2024-30105</span>
+        <span class="chip" onclick="runPreset('Which production servers host the affected applications?')">Affected prod servers?</span>
+        <span class="chip" onclick="runPreset('Who owns the affected applications?')">Who owns affected apps?</span>
+        <span class="chip" onclick="runPreset('Show source-to-production drift')">Source vs Prod drift</span>
+        <span class="chip" onclick="runPreset('Has the remediation been deployed and verified?')">Verify remediations</span>
+      </div>
+
+      <div id="chatLog" class="chat-log">
+        <div class="msg assistant">
+          <div class="msg-meta"><span>AppSec Intelligence Agent</span></div>
+          Ask any natural-language security question above. When Microsoft/GitHub Copilot SDK is installed and authenticated, the agent autonomously plans multi-step tool calls across your SBOMs, AWS/IIS infrastructure, and Wiz/ArmorCode findings; otherwise it seamlessly runs in deterministic offline mode.
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-findings" class="panel">
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Risk</th>
+              <th>Severity</th>
+              <th>Finding / CVE</th>
+              <th>Application</th>
+              <th>Provider / Type</th>
+              <th>Prod Build?</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="findingsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-apps" class="panel">
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Application</th>
+              <th>Criticality</th>
+              <th>Latest Build / Version</th>
+              <th>SBOM Components</th>
+              <th>Open Findings</th>
+              <th>Owners</th>
+              <th>SBOM</th>
+            </tr>
+          </thead>
+          <tbody id="appsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-infra" class="panel">
+      <h3 style="margin-top:0;">Source-to-Runtime Drift Alerts</h3>
+      <div id="driftBox" style="margin-bottom:22px;"></div>
+      <h3>Deployed Infrastructure Assets (AWS EC2 / IIS / ECS / Lambda)</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Environment</th>
+              <th>Application</th>
+              <th>Host / Service</th>
+              <th>AWS Account / Region</th>
+              <th>IIS / OS / Runtimes</th>
+              <th>Deployed Build</th>
+            </tr>
+          </thead>
+          <tbody id="infraBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let currentSessionId = null;
+    let toastTimer = null;
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function fetchJson(url, options) {
+      const resp = await fetch(url, options);
+      if (!resp.ok) {
+        let msg = `Request failed (${resp.status})`;
+        try {
+          const errBody = await resp.json();
+          if (errBody && errBody.detail) msg = errBody.detail;
+        } catch {}
+        throw new Error(msg);
+      }
+      return resp.json();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.style.display = 'none'; }, 4800);
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-' + id).classList.add('active');
+    }
+
+    function resetSession() {
+      currentSessionId = null;
+      document.getElementById('sessionIdLabel').textContent = 'new';
+      document.getElementById('chatLog').innerHTML = '';
+      showToast('Started a new agent conversation session.');
+    }
+
+    async function loadAll() {
+      try {
+        const [summary, findings, apps, infra, drift, agentStatus] = await Promise.all([
+          fetchJson('/api/summary'),
+          fetchJson('/api/findings?status=ALL'),
+          fetchJson('/api/applications'),
+          fetchJson('/api/infrastructure'),
+          fetchJson('/api/drift'),
+          fetchJson('/api/agent/status'),
+        ]);
+
+        const pill = document.getElementById('sdkStatusPill');
+        pill.classList.remove('copilot');
+        if (agentStatus.sdk_installed) {
+          pill.textContent = `Copilot SDK Ready (${agentStatus.copilot_model})`;
+          pill.classList.add('copilot');
+        } else {
+          pill.textContent = 'Offline Deterministic Mode (Copilot SDK optional)';
+        }
+        document.getElementById('toolCountLabel').textContent = String((agentStatus.registered_tools || []).length);
+
+        document.getElementById('kpiGrid').innerHTML = `
+          <div class="kpi"><div class="label">Applications</div><div class="value">${escapeHtml(summary.total_applications)}</div></div>
+          <div class="kpi"><div class="label">Prod Assets</div><div class="value">${escapeHtml(summary.prod_infra_assets)}</div></div>
+          <div class="kpi"><div class="label">Open Crit/High</div><div class="value crit">${escapeHtml(summary.critical_high_open)}</div></div>
+          <div class="kpi"><div class="label">Total Open Findings</div><div class="value warn">${escapeHtml(summary.open_findings)}</div></div>
+          <div class="kpi"><div class="label">Source/Prod Drift</div><div class="value warn">${escapeHtml(summary.drift_alerts)}</div></div>
+          <div class="kpi"><div class="label">Resolved Findings</div><div class="value ok">${escapeHtml(summary.resolved_findings)}</div></div>
+        `;
+
+        document.getElementById('findingsBody').innerHTML = findings.map(f => `
+          <tr>
+            <td><strong>${escapeHtml(f.risk_score)}</strong><br/><span style="color:var(--muted);font-size:11px;">${escapeHtml(f.priority)}</span></td>
+            <td><span class="badge b-${escapeHtml(f.severity)}">${escapeHtml(f.severity)}</span></td>
+            <td><strong>${escapeHtml(f.cve_id || f.finding_id)}</strong><br/>${escapeHtml(f.title)}<br/><span style="color:var(--muted);font-size:11px;">${escapeHtml(f.recommended_action)}</span></td>
+            <td>${escapeHtml(f.app_name)}<br/><span style="color:var(--muted);font-size:11px;">${escapeHtml(f.technical_owner)}</span></td>
+            <td><code>${escapeHtml(f.provider)}</code><br/><code>${escapeHtml(f.remediation_type)}</code></td>
+            <td>${f.present_in_prod_build ? '<span class="badge b-CRITICAL">YES</span>' : '<span class="badge b-LOW">NO</span>'}</td>
+            <td><span class="badge b-${escapeHtml(f.status)}">${escapeHtml(f.status)}</span></td>
+            <td style="white-space:nowrap;">
+              <button class="sm secondary" data-action="verify" data-id="${escapeHtml(f.finding_id)}">Verify</button>
+              <button class="sm" data-action="jira" data-id="${escapeHtml(f.finding_id)}">Jira</button>
+              <button class="sm secondary" data-action="teams" data-id="${escapeHtml(f.finding_id)}">Teams</button>
+            </td>
+          </tr>
+        `).join('');
+
+        document.getElementById('appsBody').innerHTML = apps.map(a => `
+          <tr>
+            <td><strong>${escapeHtml(a.name)}</strong><br/><code>${escapeHtml(a.app_id)}</code></td>
+            <td>${escapeHtml(a.criticality)}</td>
+            <td><code>${escapeHtml(a.latest_build_id)}</code> (v${escapeHtml(a.latest_version)})</td>
+            <td>${escapeHtml(a.component_count)}</td>
+            <td>${escapeHtml(a.open_finding_count)}</td>
+            <td>Tech: ${escapeHtml(a.technical_owner)}<br/>Biz: ${escapeHtml(a.business_owner)}</td>
+            <td><a href="/api/builds/${encodeURIComponent(a.latest_build_id)}/sbom" target="_blank" rel="noopener noreferrer"><button class="sm secondary">CycloneDX JSON</button></a></td>
+          </tr>
+        `).join('');
+
+        document.getElementById('driftBox').innerHTML = drift.length
+          ? drift.map(d => `<div class="kpi" style="margin-bottom:8px;border-color:var(--high);">
+              <strong>${escapeHtml(d.app_name)}</strong> on <code>${escapeHtml(d.hostname)}</code> (${escapeHtml(d.environment)}):
+              Deployed <code>${escapeHtml(d.deployed_build_id)}</code> (v${escapeHtml(d.deployed_version)}) vs Latest Git <code>${escapeHtml(d.latest_git_build_id)}</code> (v${escapeHtml(d.latest_git_version)}).
+              Deltas: ${(d.package_deltas || []).map(p => `<code>${escapeHtml(p.package)}</code> ${escapeHtml(p.deployed_version)} &rarr; ${escapeHtml(p.latest_git_version)}`).join(', ') || 'Build mismatch'}
+            </div>`).join('')
+          : '<p style="color:var(--ok);">No source-to-runtime drift detected.</p>';
+
+        document.getElementById('infraBody').innerHTML = infra.map(i => `
+          <tr>
+            <td><code>${escapeHtml(i.environment)}</code></td>
+            <td>${escapeHtml(i.app_name)}</td>
+            <td><strong>${escapeHtml(i.hostname || i.ecs_service || i.lambda_function)}</strong><br/><span style="color:var(--muted);font-size:11px;">${escapeHtml(i.asset_type)} ${i.ec2_instance_id ? '(' + escapeHtml(i.ec2_instance_id) + ')' : ''}</span></td>
+            <td><code>${escapeHtml(i.aws_account_id)}</code><br/>${escapeHtml(i.aws_region)}</td>
+            <td>${i.iis_site ? 'IIS: ' + escapeHtml(i.iis_site) + '<br/>' : ''}${i.os_version ? escapeHtml(i.os_version) + '<br/>' : ''}<span style="color:var(--muted);font-size:11px;">${escapeHtml((i.installed_runtimes || []).join(', '))}</span></td>
+            <td><code>${escapeHtml(i.deployed_build_id)}</code> (v${escapeHtml(i.deployed_version)})</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        showToast('Failed to load dashboard data: ' + (err.message || err));
+      }
+    }
+
+    document.getElementById('findingsBody').addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.getAttribute('data-action');
+      const id = btn.getAttribute('data-id');
+      if (!id) return;
+      if (action === 'verify') verifyFinding(id);
+      else if (action === 'jira' || action === 'teams') notifyFinding(id, action);
+    });
+
+    async function askAgentStream() {
+      const input = document.getElementById('questionInput');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+
+      const log = document.getElementById('chatLog');
+      const userDiv = document.createElement('div');
+      userDiv.className = 'msg user';
+      userDiv.textContent = q;
+      log.appendChild(userDiv);
+
+      const botDiv = document.createElement('div');
+      botDiv.className = 'msg assistant';
+      const metaDiv = document.createElement('div');
+      metaDiv.className = 'msg-meta';
+      metaDiv.textContent = 'Querying correlated inventories...';
+      const bodyDiv = document.createElement('div');
+      botDiv.appendChild(metaDiv);
+      botDiv.appendChild(bodyDiv);
+      log.appendChild(botDiv);
+      log.scrollTop = log.scrollHeight;
+
+      try {
+        const backend = document.getElementById('backendSelect').value;
+        const resp = await fetch('/api/agent/chat/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, session_id: currentSessionId, backend }),
+        });
+        if (!resp.ok || !resp.body) {
+          throw new Error(`Stream request failed (${resp.status})`);
+        }
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let currentEvent = 'message';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            if (line.startsWith('event:')) {
+              currentEvent = line.slice(6).trim();
+            } else if (line.startsWith('data:')) {
+              const raw = line.slice(5).trim();
+              if (!raw) continue;
+              const parsed = JSON.parse(raw);
+              if (currentEvent === 'meta') {
+                currentSessionId = parsed.session_id;
+                document.getElementById('sessionIdLabel').textContent = currentSessionId;
+                metaDiv.innerHTML = `<span>Mode: <code>${escapeHtml(parsed.mode)}</code></span><span>Intent: <code>${escapeHtml(parsed.intent)}</code></span>`;
+              } else if (currentEvent === 'tool_call') {
+                const pill = document.createElement('span');
+                pill.className = 'tool-pill';
+                pill.textContent = `tool: ${parsed.tool}`;
+                metaDiv.appendChild(pill);
+              } else if (currentEvent === 'delta') {
+                bodyDiv.textContent += parsed;
+                log.scrollTop = log.scrollHeight;
+              } else if (currentEvent === 'notice') {
+                showToast(parsed);
+              }
+            }
+          }
+        }
+      } catch (err) {
+        metaDiv.textContent = 'Error';
+        bodyDiv.textContent = 'Failed to query agent: ' + (err.message || err);
+      }
+    }
+
+    function runPreset(q) {
+      document.getElementById('questionInput').value = q;
+      askAgentStream();
+    }
+
+    async function verifyFinding(id) {
+      try {
+        const res = await fetchJson(`/api/findings/${encodeURIComponent(id)}/verify`, { method: 'POST' });
+        showToast(`${res.status_label}: ${res.summary}`);
+      } catch (err) {
+        showToast('Verification failed: ' + (err.message || err));
+      }
+    }
+
+    async function notifyFinding(id, target) {
+      try {
+        const res = await fetchJson(`/api/findings/${encodeURIComponent(id)}/notify/${target}`, { method: 'POST' });
+        showToast(`${target.toUpperCase()} (${res.status}): ${res.external_key || res.action_id}`);
+      } catch (err) {
+        showToast('Notification failed: ' + (err.message || err));
+      }
+    }
+
+    async function seedDemo() {
+      try {
+        await fetchJson('/api/demo/seed', { method: 'POST' });
+        showToast('Demo data reloaded.');
+        loadAll();
+      } catch (err) {
+        showToast('Reload failed: ' + (err.message || err));
+      }
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>

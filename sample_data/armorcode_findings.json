@@ -1,0 +1,48 @@
+{
+  "alerts": [
+    {
+      "alertId": "AC-4410",
+      "scannerCategory": "SCA",
+      "productKey": "app-check-clearing",
+      "assetId": "asset-ec2-ccp-prod-01",
+      "environment": "prod",
+      "cveId": "CVE-2021-23337",
+      "cweId": "CWE-94",
+      "title": "Command Injection in lodash template function",
+      "description": "lodash 4.17.20 detected in Check Clearing Portal frontend package.json.",
+      "severity": "HIGH",
+      "cvss": 7.2,
+      "exploitAvailable": true,
+      "cisaKev": false,
+      "component": "lodash",
+      "componentVersion": "4.17.20",
+      "fixVersion": "4.17.21",
+      "status": "OPEN",
+      "mitigation": "Upgrade lodash to 4.17.21 in client/package.json and rebuild static bundle.",
+      "createdAt": "2026-11-22T09:00:00Z",
+      "updatedAt": "2026-12-10T05:00:00Z"
+    },
+    {
+      "alertId": "AC-4411",
+      "scannerCategory": "SAST",
+      "productKey": "app-payment-gateway",
+      "assetId": "asset-ecs-pgw-prod-01",
+      "environment": "prod",
+      "cveId": "",
+      "cweId": "CWE-89",
+      "title": "Potential SQL Injection in legacy settlement query builder",
+      "description": "Dynamic string interpolation detected in SettlementRepository.cs line 142.",
+      "severity": "CRITICAL",
+      "cvss": 8.8,
+      "exploitAvailable": false,
+      "cisaKev": false,
+      "component": "",
+      "componentVersion": "",
+      "fixVersion": "",
+      "status": "OPEN",
+      "mitigation": "Replace string interpolation with parameterized SqlCommand / Dapper parameters in SettlementRepository.cs.",
+      "createdAt": "2026-12-07T11:00:00Z",
+      "updatedAt": "2026-12-10T05:00:00Z"
+    }
+  ]
+}

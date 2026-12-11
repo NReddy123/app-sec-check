@@ -1,0 +1,5 @@
+{
+  "name": "Application Security Intelligence Agent",
+  "description": "Application-aware security intelligence platform connecting Git/CycloneDX SBOMs, AWS/IIS infrastructure, and Wiz/ArmorCode findings with an interactive dashboard and grounded NLP agent.",
+  "requestFramePermissions": []
+}
